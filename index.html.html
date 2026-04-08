@@ -1,0 +1,539 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Concept Resources | UK Cleaning Candidate Availability Map</title>
+  <link rel="preconnect" href="https://unpkg.com">
+  <link rel="preconnect" href="https://tile.openstreetmap.org">
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+    integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="" />
+  <link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.css" />
+  <link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.Default.css" />
+  <style>
+    :root {
+      --brand-blue: #0b70b7;
+      --brand-purple: #6a2ca0;
+      --brand-red: #e1141c;
+      --ink: #1f2937;
+      --muted: #6b7280;
+      --line: #d9dde5;
+      --bg: #f5f7fb;
+      --card: #ffffff;
+    }
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      font-family: Arial, Helvetica, sans-serif;
+      color: var(--ink);
+      background: var(--bg);
+    }
+    body {
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+    .topbar {
+      background: linear-gradient(135deg, rgba(11,112,183,0.98), rgba(106,44,160,0.96));
+      color: white;
+      padding: 20px 24px;
+      box-shadow: 0 4px 16px rgba(0,0,0,0.14);
+    }
+    .topbar-inner {
+      max-width: 1440px;
+      margin: 0 auto;
+      display: grid;
+      grid-template-columns: 120px 1fr auto;
+      gap: 18px;
+      align-items: center;
+    }
+    .brand-logo {
+      width: 105px;
+      height: auto;
+      background: white;
+      border-radius: 18px;
+      padding: 10px;
+      box-shadow: 0 4px 14px rgba(0,0,0,0.12);
+    }
+    h1 {
+      margin: 0 0 6px 0;
+      font-size: 30px;
+      line-height: 1.1;
+      font-weight: 700;
+    }
+    .subtitle {
+      margin: 0;
+      font-size: 15px;
+      line-height: 1.5;
+      max-width: 820px;
+      color: rgba(255,255,255,0.92);
+    }
+    .contact {
+      background: rgba(255,255,255,0.13);
+      border: 1px solid rgba(255,255,255,0.22);
+      border-radius: 16px;
+      padding: 14px 16px;
+      min-width: 270px;
+    }
+    .contact strong {
+      display: block;
+      font-size: 14px;
+      margin-bottom: 8px;
+      letter-spacing: 0.2px;
+    }
+    .contact a {
+      color: white;
+      text-decoration: none;
+      display: block;
+      margin-top: 4px;
+      font-size: 15px;
+    }
+    .shell {
+      max-width: 1440px;
+      width: 100%;
+      margin: 0 auto;
+      padding: 18px 24px 24px;
+      flex: 1;
+      display: grid;
+      grid-template-columns: 350px 1fr;
+      gap: 18px;
+    }
+    .panel {
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: 18px;
+      box-shadow: 0 8px 24px rgba(22,29,37,0.06);
+      padding: 18px;
+    }
+    .panel h2 {
+      margin: 0 0 14px 0;
+      font-size: 19px;
+    }
+    .kpis {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+    .kpi {
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      padding: 14px;
+      background: #fbfcfe;
+    }
+    .kpi .label {
+      font-size: 12px;
+      text-transform: uppercase;
+      letter-spacing: 0.6px;
+      color: var(--muted);
+      margin-bottom: 6px;
+    }
+    .kpi .value {
+      font-size: 28px;
+      font-weight: 700;
+      line-height: 1;
+    }
+    .muted {
+      color: var(--muted);
+      font-size: 13px;
+      line-height: 1.5;
+    }
+    .search-wrap {
+      margin: 14px 0 10px;
+    }
+    .search-wrap input {
+      width: 100%;
+      padding: 12px 14px;
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      font-size: 14px;
+      outline: none;
+    }
+    .search-wrap input:focus {
+      border-color: var(--brand-blue);
+      box-shadow: 0 0 0 3px rgba(11,112,183,0.12);
+    }
+    .actions {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-bottom: 14px;
+    }
+    button {
+      appearance: none;
+      border: none;
+      border-radius: 12px;
+      padding: 11px 14px;
+      font-size: 14px;
+      cursor: pointer;
+      font-weight: 600;
+    }
+    .btn-primary {
+      background: var(--brand-blue);
+      color: white;
+    }
+    .btn-secondary {
+      background: #eef2f7;
+      color: var(--ink);
+      border: 1px solid var(--line);
+    }
+    .results {
+      border-top: 1px solid var(--line);
+      margin-top: 12px;
+      padding-top: 12px;
+      max-height: 420px;
+      overflow: auto;
+    }
+    .result-item {
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 12px;
+      margin-bottom: 10px;
+      background: #fff;
+      cursor: pointer;
+    }
+    .result-item:hover {
+      border-color: var(--brand-blue);
+      box-shadow: 0 4px 14px rgba(11,112,183,0.10);
+    }
+    .result-title {
+      font-weight: 700;
+      margin-bottom: 4px;
+      font-size: 14px;
+    }
+    .map-card {
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: 18px;
+      overflow: hidden;
+      box-shadow: 0 8px 24px rgba(22,29,37,0.06);
+      display: flex;
+      flex-direction: column;
+      min-height: 760px;
+    }
+    .map-header {
+      padding: 14px 16px;
+      border-bottom: 1px solid var(--line);
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+      align-items: center;
+      background: #fff;
+    }
+    .map-header-title {
+      font-size: 17px;
+      font-weight: 700;
+    }
+    .map-header-note {
+      font-size: 13px;
+      color: var(--muted);
+    }
+    #map {
+      width: 100%;
+      flex: 1;
+      min-height: 700px;
+    }
+    .legend {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      font-size: 12px;
+      color: var(--muted);
+      margin-top: 12px;
+    }
+    .dot {
+      width: 12px;
+      height: 12px;
+      border-radius: 999px;
+      display: inline-block;
+      vertical-align: middle;
+      margin-right: 6px;
+    }
+    .footer-note {
+      margin-top: 12px;
+      font-size: 12px;
+      color: var(--muted);
+      line-height: 1.45;
+    }
+    .status {
+      margin-top: 10px;
+      padding: 10px 12px;
+      border-radius: 12px;
+      background: #f1f5f9;
+      font-size: 13px;
+      color: var(--ink);
+      border: 1px solid var(--line);
+    }
+    .custom-pin {
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: var(--brand-red);
+      border: 3px solid white;
+      box-shadow: 0 0 0 2px var(--brand-purple), 0 3px 10px rgba(0,0,0,0.25);
+    }
+    @media (max-width: 1100px) {
+      .shell {
+        grid-template-columns: 1fr;
+      }
+      .topbar-inner {
+        grid-template-columns: 90px 1fr;
+      }
+      .contact {
+        grid-column: 1 / -1;
+      }
+      .map-card {
+        min-height: 620px;
+      }
+      #map {
+        min-height: 560px;
+      }
+    }
+    @media (max-width: 700px) {
+      h1 { font-size: 24px; }
+      .shell { padding: 14px; }
+      .topbar { padding: 16px 14px; }
+      .topbar-inner { gap: 14px; }
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <img class="brand-logo" src="data:image/png;base64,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" alt="Concept Resources logo" />
+      <div>
+        <h1>UK Cleaning Candidate Availability Map</h1>
+        <p class="subtitle">An interactive overview of current cleaning candidate coverage across the UK. Click any marker to view candidate availability by postcode and zoom into local areas for faster hiring discussions.</p>
+      </div>
+      <div class="contact">
+        <strong>Contact Dan Harrison</strong>
+        <a href="mailto:dan.harrison@conceptresources.co.uk">dan.harrison@conceptresources.co.uk</a>
+        <a href="tel:01384237775">01384 237775</a>
+      </div>
+    </div>
+  </header>
+
+  <main class="shell">
+    <aside class="panel">
+      <h2>Coverage Summary</h2>
+      <div class="kpis">
+        <div class="kpi">
+          <div class="label">Total candidates</div>
+          <div class="value" id="totalCandidates">0</div>
+        </div>
+        <div class="kpi">
+          <div class="label">Unique postcodes</div>
+          <div class="value" id="uniquePostcodes">0</div>
+        </div>
+      </div>
+      <p class="muted">This page is designed for client sharing and gives a live view of available cleaning candidate coverage based on supplied UK postcodes.</p>
+
+      <div class="search-wrap">
+        <input id="postcodeSearch" type="text" placeholder="Search postcode, area or outward code" />
+      </div>
+
+      <div class="actions">
+        <button class="btn-primary" id="resetViewBtn">Reset map view</button>
+        <button class="btn-secondary" id="showAllBtn">Show all results</button>
+      </div>
+
+      <div class="status" id="statusBox">Loading postcode locations…</div>
+
+      <div class="legend">
+        <span><span class="dot" style="background:#e1141c"></span>Candidate location</span>
+        <span><span class="dot" style="background:#0b70b7"></span>Clustered locations</span>
+      </div>
+
+      <div class="results" id="results"></div>
+
+      <div class="footer-note">
+        Map data uses OpenStreetMap tiles and UK postcode lookup from postcodes.io. An internet connection is required for map tiles and postcode geocoding to load.
+      </div>
+    </aside>
+
+    <section class="map-card">
+      <div class="map-header">
+        <div>
+          <div class="map-header-title">Interactive UK Coverage Map</div>
+          <div class="map-header-note">Markers represent cleaning candidates available by postcode.</div>
+        </div>
+      </div>
+      <div id="map"></div>
+    </section>
+  </main>
+
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
+    integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+  <script src="https://unpkg.com/leaflet.markercluster@1.5.3/dist/leaflet.markercluster.js"></script>
+  <script>
+    const postcodeData = [{"postcode": "AB219NW", "count": 1}, {"postcode": "AB251LE", "count": 1}, {"postcode": "AB451AN", "count": 1}, {"postcode": "AB534ES", "count": 1}, {"postcode": "AB548EP", "count": 1}, {"postcode": "AB555GN", "count": 1}, {"postcode": "AB555LW", "count": 1}, {"postcode": "B113SH", "count": 1}, {"postcode": "B11LJ", "count": 1}, {"postcode": "B120RU", "count": 1}, {"postcode": "B12SU", "count": 1}, {"postcode": "B139HJ", "count": 1}, {"postcode": "B146HU", "count": 1}, {"postcode": "B152AY", "count": 1}, {"postcode": "B168BP", "count": 1}, {"postcode": "B18$QT", "count": 1}, {"postcode": "B202SD", "count": 2}, {"postcode": "B203AA", "count": 1}, {"postcode": "B210HH", "count": 1}, {"postcode": "B210UL", "count": 1}, {"postcode": "B237NE", "count": 1}, {"postcode": "B237PT", "count": 1}, {"postcode": "B237RG", "count": 1}, {"postcode": "B263TR", "count": 1}, {"postcode": "B277AJ", "count": 1}, {"postcode": "B277PH", "count": 1}, {"postcode": "B296DB", "count": 1}, {"postcode": "B297HP", "count": 1}, {"postcode": "B330RH", "count": 1}, {"postcode": "B346EZ", "count": 1}, {"postcode": "B368JU", "count": 1}, {"postcode": "B421JU", "count": 1}, {"postcode": "B421SY", "count": 1}, {"postcode": "B422BS", "count": 1}, {"postcode": "B440JQ", "count": 1}, {"postcode": "B463EZ", "count": 1}, {"postcode": "B55JF", "count": 1}, {"postcode": "B57AJ", "count": 1}, {"postcode": "B632LR", "count": 1}, {"postcode": "B632UB", "count": 1}, {"postcode": "B634JU", "count": 1}, {"postcode": "B645NR", "count": 1}, {"postcode": "B646ET", "count": 1}, {"postcode": "B680QG", "count": 1}, {"postcode": "B688LT", "count": 1}, {"postcode": "B691TS", "count": 1}, {"postcode": "B692GE", "count": 1}, {"postcode": "B736UU", "count": 1}, {"postcode": "B755BL", "count": 1}, {"postcode": "B772EH", "count": 1}, {"postcode": "B781AP", "count": 1}, {"postcode": "B797JR", "count": 2}, {"postcode": "B798UN", "count": 1}, {"postcode": "B955LJ", "count": 1}, {"postcode": "B976RT", "count": 1}, {"postcode": "B987QH", "count": 1}, {"postcode": "BA111HF", "count": 1}, {"postcode": "BA112SX", "count": 1}, {"postcode": "BA128BJ", "count": 1}, {"postcode": "BA201QF", "count": 2}, {"postcode": "BB24TB", "count": 1}, {"postcode": "BB3.1EH", "count": 1}, {"postcode": "BB31NS", "count": 1}, {"postcode": "BB50HG", "count": 1}, {"postcode": "BB51TG", "count": 1}, {"postcode": "BD112EY", "count": 1}, {"postcode": "BD37DB", "count": 1}, {"postcode": "BD38JB", "count": 1}, {"postcode": "BD71QG", "count": 1}, {"postcode": "BH165PE", "count": 1}, {"postcode": "BH48BG", "count": 1}, {"postcode": "BL11AT", "count": 1}, {"postcode": "BL11QD", "count": 1}, {"postcode": "BL11TS", "count": 1}, {"postcode": "BL14DQ", "count": 1}, {"postcode": "BL14RZ", "count": 1}, {"postcode": "BL16QP", "count": 1}, {"postcode": "BL26HB", "count": 2}, {"postcode": "BL66FY", "count": 1}, {"postcode": "BL67DT", "count": 1}, {"postcode": "BL97SN", "count": 1}, {"postcode": "BN11HD", "count": 1}, {"postcode": "BN175PA", "count": 1}, {"postcode": "BN18QQ", "count": 1}, {"postcode": "BN28EP", "count": 1}, {"postcode": "BN71LR", "count": 1}, {"postcode": "BS107EX", "count": 1}, {"postcode": "BS161ZU", "count": 1}, {"postcode": "BS165QA", "count": 1}, {"postcode": "BS16UU", "count": 1}, {"postcode": "BS16WA", "count": 1}, {"postcode": "BS216AJ", "count": 1}, {"postcode": "BS29JT", "count": 1}, {"postcode": "BS308AR", "count": 1}, {"postcode": "BS312NZ", "count": 1}, {"postcode": "BS346HJ", "count": 1}, {"postcode": "BS347BT", "count": 1}, {"postcode": "BS348NX", "count": 1}, {"postcode": "BS481AD", "count": 1}, {"postcode": "BS481AX", "count": 1}, {"postcode": "BS481BH", "count": 1}, {"postcode": "BS481JD", "count": 1}, {"postcode": "BS50QF", "count": 1}, {"postcode": "BS59UL", "count": 1}, {"postcode": "BS79BP", "count": 1}, {"postcode": "BT248EY", "count": 1}, {"postcode": "CA130JA", "count": 1}, {"postcode": "CB102QR", "count": 1}, {"postcode": "CB41PS", "count": 1}, {"postcode": "CB41UN", "count": 1}, {"postcode": "CB43SR", "count": 1}, {"postcode": "CB58RR", "count": 1}, {"postcode": "CB90DJ", "count": 1}, {"postcode": "CB90PQ", "count": 1}, {"postcode": "CB97WZ", "count": 1}, {"postcode": "CF244TG", "count": 1}, {"postcode": "CF312PD", "count": 1}, {"postcode": "CF334NT", "count": 1}, {"postcode": "CF336DE", "count": 1}, {"postcode": "CF336LH", "count": 1}, {"postcode": "CF34HJ", "count": 1}, {"postcode": "CF356QB", "count": 1}, {"postcode": "CF363HG", "count": 1}, {"postcode": "CF365AE", "count": 1}, {"postcode": "CF375PU", "count": 1}, {"postcode": "CF37ISL", "count": 1}, {"postcode": "CF446AP", "count": 1}, {"postcode": "CF449AL", "count": 1}, {"postcode": "CF632HX", "count": 1}, {"postcode": "CH11NG", "count": 1}, {"postcode": "CH13EQ", "count": 1}, {"postcode": "CH14AG", "count": 1}, {"postcode": "CH14LH", "count": 1}, {"postcode": "CH15SZ", "count": 1}, {"postcode": "CH417DW", "count": 1}, {"postcode": "CH427JJ", "count": 1}, {"postcode": "CH432JG", "count": 1}, {"postcode": "CH437ZT", "count": 1}, {"postcode": "CH47PA", "count": 1}, {"postcode": "CH48ND", "count": 1}, {"postcode": "CH52FH", "count": 2}, {"postcode": "CH52JL", "count": 1}, {"postcode": "CH52JR", "count": 1}, {"postcode": "CH54BS", "count": 1}, {"postcode": "CH54EQ", "count": 1}, {"postcode": "CH54RG", "count": 1}, {"postcode": "CH658BW", "count": 1}, {"postcode": "CM186BA", "count": 1}, {"postcode": "CM186DX", "count": 1}, {"postcode": "CM186SD", "count": 1}, {"postcode": "CM194BQ", "count": 1}, {"postcode": "CM194NB", "count": 1}, {"postcode": "CM201PD", "count": 1}, {"postcode": "CM201SU", "count": 1}, {"postcode": "CM203LU", "count": 1}, {"postcode": "CM203QP", "count": 1}, {"postcode": "CM75TU", "count": 1}, {"postcode": "CO108NY", "count": 1}, {"postcode": "CO148JS", "count": 1}, {"postcode": "CO152ND", "count": 1}, {"postcode": "CO27ER", "count": 1}, {"postcode": "CO38AG", "count": 1}, {"postcode": "CO50NR", "count": 1}, {"postcode": "CR02NX", "count": 1}, {"postcode": "CR26QH", "count": 1}, {"postcode": "CR41XX", "count": 1}, {"postcode": "CR51SJ", "count": 1}, {"postcode": "CR84BU", "count": 1}, {"postcode": "CV109GS", "count": 1}, {"postcode": "CV114PZ", "count": 1}, {"postcode": "CV129DS", "count": 1}, {"postcode": "CV12AX", "count": 1}, {"postcode": "CV12HW", "count": 1}, {"postcode": "CV12JU", "count": 1}, {"postcode": "CV13GX", "count": 1}, {"postcode": "CV14AL", "count": 1}, {"postcode": "CV14LU", "count": 1}, {"postcode": "CV15NR", "count": 1}, {"postcode": "CV22PR", "count": 1}, {"postcode": "CV23FD", "count": 1}, {"postcode": "CV24HF", "count": 1}, {"postcode": "CV312AA", "count": 1}, {"postcode": "CV312JN", "count": 1}, {"postcode": "CV313JF", "count": 1}, {"postcode": "CV345EY", "count": 1}, {"postcode": "CV47DA", "count": 1}, {"postcode": "CV56GP", "count": 2}, {"postcode": "CV64HR", "count": 1}, {"postcode": "CV65AQ", "count": 1}, {"postcode": "CV67FS", "count": 1}, {"postcode": "CV82QN", "count": 1}, {"postcode": "CV92NB", "count": 1}, {"postcode": "CV92QN", "count": 1}, {"postcode": "CW13DJ", "count": 1}, {"postcode": "CW27QG", "count": 1}, {"postcode": "CW72HB", "count": 1}, {"postcode": "DA119EN", "count": 1}, {"postcode": "DD36RR", "count": 1}, {"postcode": "DE11FB", "count": 1}, {"postcode": "DE11NY", "count": 1}, {"postcode": "DE12RF", "count": 1}, {"postcode": "DE13RB", "count": 1}, {"postcode": "DE141EU", "count": 1}, {"postcode": "DE150HD", "count": 1}, {"postcode": "DE223NL", "count": 1}, {"postcode": "DE223RD", "count": 1}, {"postcode": "DE224FB", "count": 2}, {"postcode": "DE236LS", "count": 1}, {"postcode": "DE236LX", "count": 1}, {"postcode": "DE248BE", "count": 1}, {"postcode": "DE249GT", "count": 1}, {"postcode": "DE561RH", "count": 1}, {"postcode": "DE61FW", "count": 1}, {"postcode": "DE61GA", "count": 1}, {"postcode": "DE61GD", "count": 1}, {"postcode": "DE735PB", "count": 1}, {"postcode": "DG86QA", "count": 1}, {"postcode": "DG87AD", "count": 1}, {"postcode": "DH45AZ", "count": 1}, {"postcode": "DL148HJ", "count": 1}, {"postcode": "DL159RP", "count": 1}, {"postcode": "DL166HF", "count": 1}, {"postcode": "DL178QW", "count": 1}, {"postcode": "DL42EF", "count": 1}, {"postcode": "DN118SQ", "count": 1}, {"postcode": "DN121BE", "count": 1}, {"postcode": "DN12AP", "count": 1}, {"postcode": "DN12JF", "count": 1}, {"postcode": "DN161QN", "count": 1}, {"postcode": "DN185PQ", "count": 1}, {"postcode": "DN26EL", "count": 1}, {"postcode": "DN320JD", "count": 1}, {"postcode": "DN327PQ", "count": 1}, {"postcode": "DN333AQ", "count": 1}, {"postcode": "DN333BA", "count": 1}, {"postcode": "DN40GL", "count": 1}, {"postcode": "DN40RD", "count": 1}, {"postcode": "DN40RE", "count": 1}, {"postcode": "DN48LB", "count": 1}, {"postcode": "DN48NF", "count": 1}, {"postcode": "DN50PX", "count": 1}, {"postcode": "DN58NF", "count": 1}, {"postcode": "DN60ES", "count": 1}, {"postcode": "DN74LS", "count": 1}, {"postcode": "DN76JQ", "count": 1}, {"postcode": "DT101PB", "count": 1}, {"postcode": "DY11AG", "count": 1}, {"postcode": "DY11LY", "count": 1}, {"postcode": "DY28TJ", "count": 1}, {"postcode": "DY48TD", "count": 1}, {"postcode": "DY49BW", "count": 1}, {"postcode": "DY51HG", "count": 1}, {"postcode": "DY98AU", "count": 1}, {"postcode": "E113GA", "count": 1}, {"postcode": "E126JF", "count": 1}, {"postcode": "E140FX", "count": 1}, {"postcode": "E147HS", "count": 1}, {"postcode": "E175PG", "count": 1}, {"postcode": "E50BE", "count": 1}, {"postcode": "E62AU", "count": 1}, {"postcode": "E63BL", "count": 1}, {"postcode": "E81LA", "count": 1}, {"postcode": "EH113DZ", "count": 1}, {"postcode": "EH129AJ", "count": 1}, {"postcode": "EH394NU", "count": 1}, {"postcode": "EH421ZS", "count": 1}, {"postcode": "EN91EE", "count": 1}, {"postcode": "EX135AU", "count": 1}, {"postcode": "EX135LQ", "count": 1}, {"postcode": "EX238AS", "count": 1}, {"postcode": "EX238SW", "count": 1}, {"postcode": "EX81AZ", "count": 1}, {"postcode": "FK81HQ", "count": 1}, {"postcode": "FK81UF", "count": 1}, {"postcode": "FY37HT", "count": 1}, {"postcode": "FY76BJ", "count": 1}, {"postcode": "G140ST", "count": 1}, {"postcode": "G208BZ", "count": 1}, {"postcode": "G214YH", "count": 1}, {"postcode": "G326QQ", "count": 1}, {"postcode": "G328UN", "count": 1}, {"postcode": "G333TH", "count": 1}, {"postcode": "G349AB", "count": 1}, {"postcode": "G36TT", "count": 1}, {"postcode": "G37PQ", "count": 1}, {"postcode": "G401LT", "count": 1}, {"postcode": "G459TP", "count": 1}, {"postcode": "G468BQ", "count": 1}, {"postcode": "G511QP", "count": 1}, {"postcode": "G59RR", "count": 1}, {"postcode": "G650BZ", "count": 1}, {"postcode": "G663DB", "count": 1}, {"postcode": "G689EH", "count": 1}, {"postcode": "G750EX", "count": 1}, {"postcode": "G759FE", "count": 1}, {"postcode": "G822PS", "count": 1}, {"postcode": "G838EX", "count": 1}, {"postcode": "G839DT", "count": 1}, {"postcode": "GL12JD", "count": 1}, {"postcode": "GL13FE", "count": 1}, {"postcode": "GL14NB", "count": 1}, {"postcode": "GL14TL", "count": 1}, {"postcode": "GL15AT", "count": 1}, {"postcode": "GL194FE", "count": 1}, {"postcode": "GL25AL", "count": 1}, {"postcode": "GL31FW", "count": 1}, {"postcode": "GL46FN", "count": 1}, {"postcode": "GL46HR", "count": 1}, {"postcode": "GL46LZ", "count": 1}, {"postcode": "GU216BW", "count": 1}, {"postcode": "GU341GT", "count": 1}, {"postcode": "HA01LP", "count": 1}, {"postcode": "HG44AY", "count": 1}, {"postcode": "HP109ED", "count": 1}, {"postcode": "HP111UD", "count": 1}, {"postcode": "HP112ET", "count": 1}, {"postcode": "HP112LP", "count": 1}, {"postcode": "HP124RH", "count": 1}, {"postcode": "HP135DE", "count": 1}, {"postcode": "HP136JF", "count": 1}, {"postcode": "HP136UW", "count": 1}, {"postcode": "HP197XE", "count": 1}, {"postcode": "HP199AW", "count": 1}, {"postcode": "HP202TE", "count": 1}, {"postcode": "HP24UX", "count": 1}, {"postcode": "HR26EB", "count": 1}, {"postcode": "HR27EU", "count": 1}, {"postcode": "HR40DS", "count": 1}, {"postcode": "HR40JP", "count": 1}, {"postcode": "HR40QP", "count": 1}, {"postcode": "HU114RX", "count": 1}, {"postcode": "HU35PB", "count": 1}, {"postcode": "HU54RL", "count": 1}, {"postcode": "HU68DH", "count": 1}, {"postcode": "HU89TH", "count": 1}, {"postcode": "HU94AZ", "count": 1}, {"postcode": "HU95AP", "count": 1}, {"postcode": "HX13ET", "count": 1}, {"postcode": "IG103LX", "count": 1}, {"postcode": "IG12AF", "count": 1}, {"postcode": "IG13TT", "count": 1}, {"postcode": "IP119AP", "count": 1}, {"postcode": "IP30JR", "count": 1}, {"postcode": "KA111JY", "count": 1}, {"postcode": "KA114DB", "count": 1}, {"postcode": "KA228NS", "count": 1}, {"postcode": "KT160JD", "count": 1}, {"postcode": "KW14HG", "count": 1}, {"postcode": "KW14NS", "count": 1}, {"postcode": "KW15NA", "count": 1}, {"postcode": "KY154EN", "count": 1}, {"postcode": "KY155SF", "count": 1}, {"postcode": "KY48LT", "count": 1}, {"postcode": "KY49HA", "count": 1}, {"postcode": "KY58JE", "count": 1}, {"postcode": "KY83LH", "count": 1}, {"postcode": "L117DH", "count": 1}, {"postcode": "L118LD", "count": 1}, {"postcode": "L138BA", "count": 1}, {"postcode": "L151HN", "count": 1}, {"postcode": "L190LN", "count": 1}, {"postcode": "L255PP", "count": 1}, {"postcode": "L274AB", "count": 1}, {"postcode": "L336XJ", "count": 1}, {"postcode": "L35XA", "count": 1}, {"postcode": "L36LR", "count": 1}, {"postcode": "L43TL", "count": 1}, {"postcode": "L44DL", "count": 1}, {"postcode": "L45QL", "count": 1}, {"postcode": "L45TX", "count": 1}, {"postcode": "L70EJ", "count": 1}, {"postcode": "L72QG", "count": 1}, {"postcode": "L89US", "count": 1}, {"postcode": "L89XP", "count": 1}, {"postcode": "LA12BB", "count": 1}, {"postcode": "LA45JE", "count": 1}, {"postcode": "LD38DB", "count": 1}, {"postcode": "LE129XA", "count": 1}, {"postcode": "LE169HU", "count": 1}, {"postcode": "LE44DE", "count": 1}, {"postcode": "LE45HS", "count": 1}, {"postcode": "LE49GF", "count": 1}, {"postcode": "LL151LF", "count": 1}, {"postcode": "LL170PA", "count": 1}, {"postcode": "LL181DF", "count": 1}, {"postcode": "LL606BA", "count": 1}, {"postcode": "LL651EF", "count": 1}, {"postcode": "LN121LF", "count": 1}, {"postcode": "LN21LA", "count": 1}, {"postcode": "LN57PB", "count": 1}, {"postcode": "LS117DX", "count": 1}, {"postcode": "LS122AS", "count": 1}, {"postcode": "LS123DF", "count": 1}, {"postcode": "LS133QH", "count": 1}, {"postcode": "LS277QY", "count": 1}, {"postcode": "LS277SE", "count": 1}, {"postcode": "LS278NL", "count": 1}, {"postcode": "LS63GZ", "count": 1}, {"postcode": "LS71AR", "count": 1}, {"postcode": "LS83RG", "count": 1}, {"postcode": "LS85BU", "count": 1}, {"postcode": "LS85JT", "count": 1}, {"postcode": "LS97RS", "count": 1}, {"postcode": "LS99JN", "count": 1}, {"postcode": "LU13PF", "count": 1}, {"postcode": "LU15AN", "count": 1}, {"postcode": "M111UA", "count": 1}, {"postcode": "M114JD", "count": 1}, {"postcode": "M114PW", "count": 1}, {"postcode": "M114SD", "count": 1}, {"postcode": "M114WH", "count": 1}, {"postcode": "M187BS", "count": 1}, {"postcode": "M187DJ", "count": 1}, {"postcode": "M187NW", "count": 1}, {"postcode": "M187TL", "count": 1}, {"postcode": "M188RH", "count": 1}, {"postcode": "M203QH", "count": 1}, {"postcode": "M217LW", "count": 1}, {"postcode": "M221AZ", "count": 1}, {"postcode": "M224TZ", "count": 1}, {"postcode": "M228LP", "count": 1}, {"postcode": "M229YF", "count": 1}, {"postcode": "M241TA", "count": 1}, {"postcode": "M241UL", "count": 1}, {"postcode": "M242NZ", "count": 1}, {"postcode": "M261BE", "count": 1}, {"postcode": "M261JN", "count": 1}, {"postcode": "M262RF", "count": 1}, {"postcode": "M262UT", "count": 1}, {"postcode": "M274AU", "count": 1}, {"postcode": "M276EA", "count": 1}, {"postcode": "M300QB", "count": 1}, {"postcode": "M308AY", "count": 1}, {"postcode": "M342HW", "count": 1}, {"postcode": "M346NR", "count": 1}, {"postcode": "M346NU", "count": 1}, {"postcode": "M350JZ", "count": 1}, {"postcode": "M389TT", "count": 1}, {"postcode": "M401DB", "count": 1}, {"postcode": "M402AX", "count": 1}, {"postcode": "M402BL", "count": 1}, {"postcode": "M403PE", "count": 1}, {"postcode": "M407DR", "count": 1}, {"postcode": "M409JB", "count": 1}, {"postcode": "M409JS", "count": 1}, {"postcode": "M409LN", "count": 1}, {"postcode": "M409NF", "count": 2}, {"postcode": "M436TN", "count": 1}, {"postcode": "M458GG", "count": 1}, {"postcode": "M55FX", "count": 1}, {"postcode": "M66BB", "count": 1}, {"postcode": "M72EN", "count": 1}, {"postcode": "M73QG", "count": 1}, {"postcode": "M74WU", "count": 1}, {"postcode": "M80SY", "count": 1}, {"postcode": "M88BT", "count": 1}, {"postcode": "M94ED", "count": 1}, {"postcode": "M94QB", "count": 1}, {"postcode": "M94WT", "count": 1}, {"postcode": "M95UL", "count": 1}, {"postcode": "M95UN", "count": 1}, {"postcode": "M97AJ", "count": 1}, {"postcode": "M97BD", "count": 1}, {"postcode": "M98JR", "count": 1}, {"postcode": "ME115NA", "count": 1}, {"postcode": "ME142SQ", "count": 1}, {"postcode": "ME145QZ", "count": 1}, {"postcode": "ME50HS", "count": 1}, {"postcode": "ME57AB", "count": 1}, {"postcode": "ME71UG", "count": 1}, {"postcode": "ME74QH", "count": 1}, {"postcode": "ME75EX", "count": 1}, {"postcode": "MK109DP", "count": 1}, {"postcode": "MK23PU", "count": 1}, {"postcode": "MK402TH", "count": 1}, {"postcode": "MK426BG", "count": 1}, {"postcode": "MK451BT", "count": 1}, {"postcode": "ML106TW", "count": 1}, {"postcode": "ML37GY", "count": 1}, {"postcode": "N176RZ", "count": 1}, {"postcode": "N177LN", "count": 2}, {"postcode": "N98RG", "count": 1}, {"postcode": "NE110YR", "count": 1}, {"postcode": "NE258EP", "count": 1}, {"postcode": "NE290DJ", "count": 1}, {"postcode": "NE296HH", "count": 1}, {"postcode": "NE296LR", "count": 1}, {"postcode": "NE359BE", "count": 1}, {"postcode": "NE35RJ", "count": 1}, {"postcode": "NE360QW", "count": 1}, {"postcode": "NE372JG", "count": 1}, {"postcode": "NE372QB", "count": 1}, {"postcode": "NE373DE", "count": 1}, {"postcode": "NE461NJ", "count": 1}, {"postcode": "NE46PR", "count": 1}, {"postcode": "NE62QA", "count": 1}, {"postcode": "NE638PF", "count": 1}, {"postcode": "NE81XT", "count": 1}, {"postcode": "NG101EJ", "count": 1}, {"postcode": "NG103ES", "count": 1}, {"postcode": "NG104FS", "count": 1}, {"postcode": "NG110EB", "count": 1}, {"postcode": "NG118RA", "count": 1}, {"postcode": "NG119EF", "count": 1}, {"postcode": "NG122AP", "count": 1}, {"postcode": "NG156EF", "count": 1}, {"postcode": "NG156HT", "count": 1}, {"postcode": "NG164DE", "count": 1}, {"postcode": "NG16EP", "count": 1}, {"postcode": "NG182DD", "count": 1}, {"postcode": "NG182ND", "count": 1}, {"postcode": "NG196JJ", "count": 1}, {"postcode": "NG198HS", "count": 1}, {"postcode": "NG208BS", "count": 1}, {"postcode": "NG31BE", "count": 1}, {"postcode": "NG347BA", "count": 1}, {"postcode": "NG68LG", "count": 1}, {"postcode": "NN45BH", "count": 1}, {"postcode": "NN57HJ", "count": 1}, {"postcode": "NP190RY", "count": 1}, {"postcode": "NR171JA", "count": 1}, {"postcode": "NR210PP", "count": 1}, {"postcode": "NR23QW", "count": 1}, {"postcode": "NR24EQ", "count": 1}, {"postcode": "NR24PU", "count": 1}, {"postcode": "NR256DR", "count": 1}, {"postcode": "NR268DQ", "count": 1}, {"postcode": "NR270HF", "count": 1}, {"postcode": "NR279DL", "count": 1}, {"postcode": "NR289DG", "count": 1}, {"postcode": "NR33DS", "count": 1}, {"postcode": "NR33QA", "count": 1}, {"postcode": "NR46BZ", "count": 1}, {"postcode": "NR47EX", "count": 1}, {"postcode": "NR50WP", "count": 1}, {"postcode": "NR58JD", "count": 1}, {"postcode": "NR58NL", "count": 2}, {"postcode": "NR70BU", "count": 1}, {"postcode": "NR93HX", "count": 1}, {"postcode": "NR95FF", "count": 1}, {"postcode": "NW95EF", "count": 1}, {"postcode": "OL112BD", "count": 1}, {"postcode": "OL112DR", "count": 1}, {"postcode": "OL114NA", "count": 1}, {"postcode": "OL114RF", "count": 1}, {"postcode": "OL165LE", "count": 1}, {"postcode": "OL67JB", "count": 1}, {"postcode": "OL67TH", "count": 1}, {"postcode": "OL69QT", "count": 1}, {"postcode": "OL69ST", "count": 1}, {"postcode": "OL70HN", "count": 1}, {"postcode": "OL82AG", "count": 1}, {"postcode": "OL82HG", "count": 1}, {"postcode": "OL82NN", "count": 1}, {"postcode": "OL83DU", "count": 1}, {"postcode": "OL83JU", "count": 1}, {"postcode": "OL98PX", "count": 1}, {"postcode": "PA11EQ", "count": 1}, {"postcode": "PA26NJ", "count": 1}, {"postcode": "PH106FT", "count": 1}, {"postcode": "PH15LA", "count": 1}, {"postcode": "PL124LX", "count": 1}, {"postcode": "PL146LS", "count": 1}, {"postcode": "PO121RD", "count": 1}, {"postcode": "POSTCODE", "count": 1}, {"postcode": "PR14QP", "count": 1}, {"postcode": "PR18PR", "count": 1}, {"postcode": "PR253DG", "count": 1}, {"postcode": "PR25DS", "count": 1}, {"postcode": "PR30BJ", "count": 1}, {"postcode": "PR58DD", "count": 1}, {"postcode": "PR72HX", "count": 1}, {"postcode": "RG13JR", "count": 1}, {"postcode": "RG13NE", "count": 1}, {"postcode": "RG147GL", "count": 1}, {"postcode": "RG184DZ", "count": 1}, {"postcode": "RG184LJ", "count": 1}, {"postcode": "RG184QR", "count": 1}, {"postcode": "RG303PZ", "count": 1}, {"postcode": "RH121FJ", "count": 1}, {"postcode": "RM81PU", "count": 1}, {"postcode": "S354PL", "count": 1}, {"postcode": "S39DB", "count": 1}, {"postcode": "S425UU", "count": 1}, {"postcode": "S640LQ", "count": 1}, {"postcode": "S653QB", "count": 1}, {"postcode": "S704BW", "count": 1}, {"postcode": "S706TF", "count": 1}, {"postcode": "S713FS", "count": 1}, {"postcode": "S728PB", "count": 1}, {"postcode": "S801AH", "count": 1}, {"postcode": "S802TG", "count": 1}, {"postcode": "SA109BU", "count": 1}, {"postcode": "SA111UA", "count": 1}, {"postcode": "SA126LF", "count": 1}, {"postcode": "SA127PY", "count": 1}, {"postcode": "SA151EZ", "count": 1}, {"postcode": "SA154DW", "count": 1}, {"postcode": "SA15BD", "count": 1}, {"postcode": "SA16AB", "count": 1}, {"postcode": "SA20QT", "count": 1}, {"postcode": "SA432HR", "count": 1}, {"postcode": "SA433AW", "count": 1}, {"postcode": "SA44QB", "count": 1}, {"postcode": "SA44YN", "count": 1}, {"postcode": "SA49BF", "count": 1}, {"postcode": "SA57JP", "count": 1}, {"postcode": "SA65EL", "count": 1}, {"postcode": "SE145BY", "count": 1}, {"postcode": "SE146JJ", "count": 1}, {"postcode": "SE14GU", "count": 1}, {"postcode": "SE152DA", "count": 2}, {"postcode": "SE155TW", "count": 1}, {"postcode": "SE156TQ", "count": 1}, {"postcode": "SE172LB", "count": 1}, {"postcode": "SE181JW", "count": 1}, {"postcode": "SE187DD", "count": 1}, {"postcode": "SE207AE", "count": 1}, {"postcode": "SG127HB", "count": 1}, {"postcode": "SG142DP", "count": 1}, {"postcode": "SK141NP", "count": 1}, {"postcode": "SK144HF", "count": 2}, {"postcode": "SK151ST", "count": 1}, {"postcode": "SK26RW", "count": 1}, {"postcode": "SK41JN", "count": 1}, {"postcode": "SK41TS", "count": 1}, {"postcode": "SK56JQ", "count": 1}, {"postcode": "SK74DF", "count": 1}, {"postcode": "SK83SG", "count": 1}, {"postcode": "SL22JL", "count": 1}, {"postcode": "SL25GF", "count": 1}, {"postcode": "SL73AB", "count": 1}, {"postcode": "SP97TB", "count": 1}, {"postcode": "SR11SJ", "count": 1}, {"postcode": "SR12JN", "count": 1}, {"postcode": "SR46US", "count": 1}, {"postcode": "SR60DE", "count": 1}, {"postcode": "SR60NG", "count": 1}, {"postcode": "SR83SU", "count": 1}, {"postcode": "SS166GB", "count": 1}, {"postcode": "ST101QG", "count": 1}, {"postcode": "ST150QR", "count": 1}, {"postcode": "ST15JB", "count": 1}, {"postcode": "ST161GJ", "count": 1}, {"postcode": "ST28NE", "count": 1}, {"postcode": "ST36LR", "count": 1}, {"postcode": "ST42EH", "count": 1}, {"postcode": "ST47DT", "count": 1}, {"postcode": "ST64GA", "count": 1}, {"postcode": "ST67DZ", "count": 1}, {"postcode": "SW165BT", "count": 1}, {"postcode": "SW165YQ", "count": 1}, {"postcode": "SW25XQ", "count": 1}, {"postcode": "SY131UP", "count": 1}, {"postcode": "TA219BA", "count": 1}, {"postcode": "TD12HZ", "count": 1}, {"postcode": "TD151DX", "count": 1}, {"postcode": "TD151JT", "count": 1}, {"postcode": "TF93ET", "count": 1}, {"postcode": "TQ121TP", "count": 1}, {"postcode": "TQ149AJ", "count": 1}, {"postcode": "TQ14NL", "count": 1}, {"postcode": "TR108DY", "count": 1}, {"postcode": "TR138NB", "count": 1}, {"postcode": "TR165BZ", "count": 1}, {"postcode": "TR182NT", "count": 1}, {"postcode": "TR24QD", "count": 1}, {"postcode": "TR49PU", "count": 1}, {"postcode": "TS13HX", "count": 1}, {"postcode": "TS170YA", "count": 1}, {"postcode": "TS176BQ", "count": 1}, {"postcode": "TS177HH", "count": 1}, {"postcode": "TS248HG", "count": 1}, {"postcode": "TS36ES", "count": 1}, {"postcode": "TW140JZ", "count": 1}, {"postcode": "TW184YD", "count": 1}, {"postcode": "UB11BN", "count": 1}, {"postcode": "UB48RQ", "count": 1}, {"postcode": "UB55AN", "count": 1}, {"postcode": "UB82DU", "count": 1}, {"postcode": "WA128LS", "count": 1}, {"postcode": "WA20BS", "count": 1}, {"postcode": "WA20PY", "count": 1}, {"postcode": "WA20QA", "count": 1}, {"postcode": "WA27AY", "count": 1}, {"postcode": "WA43AY", "count": 1}, {"postcode": "WA51DT", "count": 1}, {"postcode": "WA51GU", "count": 1}, {"postcode": "WA54HJ", "count": 1}, {"postcode": "WA58HQ", "count": 1}, {"postcode": "WA80DB", "count": 1}, {"postcode": "WA88UL", "count": 1}, {"postcode": "WD172AJ", "count": 1}, {"postcode": "WD195BU", "count": 1}, {"postcode": "WD38QE", "count": 1}, {"postcode": "WD61BT", "count": 1}, {"postcode": "WD61TW", "count": 1}, {"postcode": "WF178JS", "count": 1}, {"postcode": "WF29RA", "count": 1}, {"postcode": "WF61BJ", "count": 1}, {"postcode": "WF81PS", "count": 1}, {"postcode": "WF92HU", "count": 1}, {"postcode": "WN12HE", "count": 1}, {"postcode": "WN49QP", "count": 1}, {"postcode": "WN50QD", "count": 1}, {"postcode": "WN57PX", "count": 1}, {"postcode": "WN71AZ", "count": 1}, {"postcode": "WN74RB", "count": 1}, {"postcode": "WN75SB", "count": 1}, {"postcode": "WR13BE", "count": 1}, {"postcode": "WR13BQ", "count": 1}, {"postcode": "WR142EE", "count": 1}, {"postcode": "WR38PJ", "count": 1}, {"postcode": "WS152AX", "count": 1}, {"postcode": "WS152FN", "count": 1}, {"postcode": "WS28DU", "count": 1}, {"postcode": "WS99NE", "count": 1}, {"postcode": "WV100JT", "count": 1}, {"postcode": "Y011-1SL", "count": 1}, {"postcode": "YO103DT", "count": 1}, {"postcode": "YO105ET", "count": 1}, {"postcode": "YO105FW", "count": 1}, {"postcode": "YO127QU", "count": 1}, {"postcode": "YO19TL", "count": 1}, {"postcode": "YO224AH", "count": 1}, {"postcode": "YO264RR", "count": 1}, {"postcode": "YO266BG", "count": 1}, {"postcode": "YO306JQ", "count": 1}, {"postcode": "YO310SA", "count": 1}, {"postcode": "YO71SF", "count": 1}];
+    const totalCandidates = postcodeData.reduce((sum, item) => sum + item.count, 0);
+    document.getElementById('totalCandidates').textContent = totalCandidates.toLocaleString('en-GB');
+    document.getElementById('uniquePostcodes').textContent = postcodeData.length.toLocaleString('en-GB');
+
+    const map = L.map('map', {
+      zoomControl: true,
+      minZoom: 5
+    }).setView([54.5, -3.2], 6);
+
+    L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+      maxZoom: 18,
+      attribution: '&copy; OpenStreetMap contributors'
+    }).addTo(map);
+
+    const clusterGroup = L.markerClusterGroup({
+      showCoverageOnHover: false,
+      maxClusterRadius: 40
+    });
+
+    const markerIndex = [];
+    const resultsEl = document.getElementById('results');
+    const statusBox = document.getElementById('statusBox');
+    const searchInput = document.getElementById('postcodeSearch');
+
+    function candidateLabel(count) {
+      return count === 1 ? '1 candidate available' : `${count} candidates available`;
+    }
+
+    function createPopupContent(item) {
+      const outward = item.postcode.replace(/\s+/g, '').match(/^[A-Z]{1,2}\d[A-Z\d]?/);
+      return `
+        <div style="min-width:210px">
+          <div style="font-weight:700;font-size:15px;margin-bottom:6px;">Cleaning candidate availability</div>
+          <div style="margin-bottom:4px;"><strong>Postcode:</strong> ${item.displayPostcode}</div>
+          <div style="margin-bottom:4px;"><strong>Availability:</strong> ${candidateLabel(item.count)}</div>
+          <div style="margin-bottom:8px;"><strong>Area:</strong> ${outward ? outward[0] : item.displayPostcode}</div>
+          <div style="padding-top:8px;border-top:1px solid #e5e7eb;">
+            Contact: <a href="mailto:dan.harrison@conceptresources.co.uk">dan.harrison@conceptresources.co.uk</a><br>
+            Tel: <a href="tel:01384237775">01384 237775</a>
+          </div>
+        </div>
+      `;
+    }
+
+    function formatPostcode(pc) {
+      const cleaned = (pc || '').replace(/\s+/g, '').toUpperCase();
+      if (cleaned.length <= 3) return cleaned;
+      return cleaned.slice(0, -3) + ' ' + cleaned.slice(-3);
+    }
+
+    function renderResults(items) {
+      if (!items.length) {
+        resultsEl.innerHTML = '<div class="muted">No matching postcode results.</div>';
+        return;
+      }
+      resultsEl.innerHTML = items.map((item, idx) => `
+        <div class="result-item" data-idx="${item.idx}">
+          <div class="result-title">${item.displayPostcode}</div>
+          <div class="muted">${candidateLabel(item.count)}</div>
+        </div>
+      `).join('');
+      resultsEl.querySelectorAll('.result-item').forEach(el => {
+        el.addEventListener('click', () => {
+          const marker = markerIndex[Number(el.dataset.idx)];
+          if (!marker) return;
+          map.setView(marker.getLatLng(), 12, { animate: true });
+          marker.openPopup();
+        });
+      });
+    }
+
+    async function geocodePostcodes() {
+      const chunks = [];
+      for (let i = 0; i < postcodeData.length; i += 100) {
+        chunks.push(postcodeData.slice(i, i + 100));
+      }
+
+      const located = [];
+      let loaded = 0;
+
+      for (const chunk of chunks) {
+        statusBox.textContent = `Loading postcode locations… ${loaded} of ${postcodeData.length} complete`;
+        try {
+          const response = await fetch('https://api.postcodes.io/postcodes', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              postcodes: chunk.map(item => item.postcode)
+            })
+          });
+          const data = await response.json();
+          for (let i = 0; i < data.result.length; i++) {
+            const result = data.result[i];
+            const src = chunk[i];
+            loaded++;
+            if (result && result.result && typeof result.result.latitude === 'number' && typeof result.result.longitude === 'number') {
+              located.push({
+                ...src,
+                displayPostcode: formatPostcode(src.postcode),
+                lat: result.result.latitude,
+                lng: result.result.longitude
+              });
+            }
+          }
+        } catch (err) {
+          console.error('Geocoding error:', err);
+        }
+      }
+
+      return located;
+    }
+
+    async function init() {
+      const located = await geocodePostcodes();
+
+      if (!located.length) {
+        statusBox.textContent = 'No valid postcode locations could be loaded.';
+        return;
+      }
+
+      located.forEach((item, idx) => {
+        const icon = L.divIcon({
+          className: '',
+          html: '<div class="custom-pin"></div>',
+          iconSize: [18, 18],
+          iconAnchor: [9, 9]
+        });
+        const marker = L.marker([item.lat, item.lng], { icon });
+        marker.bindPopup(createPopupContent(item));
+        markerIndex[idx] = marker;
+        item.idx = idx;
+        clusterGroup.addLayer(marker);
+      });
+
+      map.addLayer(clusterGroup);
+      const bounds = clusterGroup.getBounds();
+      if (bounds.isValid()) {
+        map.fitBounds(bounds.pad(0.08));
+      }
+
+      renderResults(located.slice().sort((a, b) => a.displayPostcode.localeCompare(b.displayPostcode)));
+      statusBox.textContent = `Loaded ${located.length} mapped postcode locations covering ${totalCandidates} candidates.`;
+
+      searchInput.addEventListener('input', () => {
+        const q = searchInput.value.trim().toUpperCase().replace(/\s+/g, '');
+        if (!q) {
+          renderResults(located.slice().sort((a, b) => a.displayPostcode.localeCompare(b.displayPostcode)));
+          return;
+        }
+        const filtered = located.filter(item =>
+          item.postcode.includes(q) ||
+          item.displayPostcode.replace(/\s+/g, '').includes(q)
+        );
+        renderResults(filtered.sort((a, b) => a.displayPostcode.localeCompare(b.displayPostcode)));
+      });
+
+      document.getElementById('resetViewBtn').addEventListener('click', () => {
+        if (bounds.isValid()) map.fitBounds(bounds.pad(0.08));
+      });
+
+      document.getElementById('showAllBtn').addEventListener('click', () => {
+        searchInput.value = '';
+        renderResults(located.slice().sort((a, b) => a.displayPostcode.localeCompare(b.displayPostcode)));
+      });
+    }
+
+    init();
+  </script>
+</body>
+</html>
